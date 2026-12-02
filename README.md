@@ -4,9 +4,25 @@ A first-generation Cisco DN1 (C220 M4) completed a lab reimage to Catalyst Cente
 
 Reimaging overwrites the appliance disks. Back up Catalyst Center and identify the boot virtual drive before continuing. The vendor does not support this release on DN1. Online upgrades and package behavior on DN1 remain unverified. Obtain the unmodified `CatC-SW-3.3.1-75640.iso` through Cisco and verify it against the download checksum. All builds take place locally.
 
-## 1. Record the disk identities
+## 1. Record the RAID layout and disk identities
 
-In a trusted Linux diagnostic environment on the appliance, collect the controller inventory and compare it with the OS view. These commands read disk metadata.
+### Check the RAID and boot virtual drive in CIMC
+
+Connect to the Cisco IMC SSH CLI and inspect the storage adapter before booting a diagnostic environment. The lab DN2 (C220 M5) used `MRAID` with the following read-only commands. Use the slot shown by `show storageadapter` if yours differs.
+
+```text
+scope chassis
+show storageadapter
+scope storageadapter MRAID
+show virtual-drive
+show virtual-drive 0 detail
+```
+
+Record each virtual drive's number, name, health, capacity, RAID level, and `Boot Drive` flag. In the detail command, replace `0` with the drive number you want to inspect. In the lab comparison, the DN1 had three unnamed virtual drives and the DN2 had `SYSTEM`, `FUSION`, and `NDP`. VD0 was the boot drive on both. The equivalent web UI is **Storage → RAID controller → Virtual Drive Info**. [Cisco IMC storage CLI](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c/sw/cli/config/guide/4_3/b_cisco_ucs_c-series_cli_configuration_guide_43/b_Cisco_UCS_C-Series_CLI_Configuration_Guide_41_chapter_01010.html)
+
+### Match the whole-disk WWNs in Linux
+
+Boot a trusted Linux diagnostic environment with the appropriate MegaRAID driver and StorCLI available. CIMC supplies the RAID layout and boot designation. The patched installer opens Linux paths under `/dev/disk/by-id`, so verify those paths in the OS. The DN2 Redfish volume identifiers were UUIDs, and the DN1 Redfish response omitted volume identifiers. [Lab observations](docs/validation.md#why-disk-naming-failed)
 
 ```sh
 sudo storcli /c0/vall show J
@@ -15,7 +31,9 @@ lsblk -d -b -o NAME,SIZE,TYPE,WWN
 ls -l /dev/disk/by-id/wwn-*
 ```
 
-Run the second command for each virtual drive. Match each `SCSI NAA Id` with the corresponding whole-disk `wwn-0x…` symlink (exclude partition symlinks). Confirm the boot virtual drive in CIMC. Copy [the example profile](dn1-profile.example.json) to a private file and replace all three example WWNs with values measured on your appliance. Enter the boot drive under `system_wwn`. Keep the profile outside the repository. This release of the workaround recognizes the exact three-WWN set, with all three controller names empty, and checks the following sizes in Linux sysfs before assigning any names.
+Use `storcli show` to check the controller number if it differs from `c0`. Run the detailed StorCLI query for each virtual drive and match its `SCSI NAA Id` to the whole-disk `wwn-0x…` link. Check its size against the RAID inventory. Copy [the example profile](dn1-profile.example.json) to a private file, set `wwns` to the three measured WWNs, and set `system_wwn` to the WWN of the boot VD recorded in CIMC. Keep the profile outside the repository.
+
+The resolver activates when the three measured WWNs match exactly and all three controller names are empty. It checks the sizes in Linux sysfs before assigning the following roles.
 
 | Role | Size in 512-byte sectors |
 | --- | ---: |
