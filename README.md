@@ -8,19 +8,25 @@ Reimaging overwrites the appliance disks. Back up Catalyst Center and identify t
 
 ### Check the RAID and boot virtual drive in CIMC
 
-Connect to the Cisco IMC SSH CLI and inspect the storage adapter before booting a diagnostic environment. The lab DN2 (C220 M5) used `MRAID` with the following read-only commands. Use the slot shown by `show storageadapter` if yours differs.
+Connect to the Cisco IMC SSH CLI and inspect the storage adapter before booting a diagnostic environment. The lab DN1 (C220 M4) used `SLOT-HBA` with the following read-only commands. The lab DN2 used `MRAID`. Use the slot shown by `show storageadapter`.
 
 ```text
 scope chassis
 show storageadapter
-scope storageadapter MRAID
+scope storageadapter SLOT-HBA
 show virtual-drive
 show virtual-drive 0 detail
 ```
 
 Record each virtual drive's number, name, health, capacity, RAID level, and `Boot Drive` flag. In the detail command, replace `0` with the drive number you want to inspect. In the lab comparison, the DN1 had three unnamed virtual drives and the DN2 had `SYSTEM`, `FUSION`, and `NDP`. VD0 was the boot drive on both. The equivalent web UI is **Storage → RAID controller → Virtual Drive Info**. [Cisco IMC storage CLI](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c/sw/cli/config/guide/4_3/b_cisco_ucs_c-series_cli_configuration_guide_43/b_Cisco_UCS_C-Series_CLI_Configuration_Guide_41_chapter_01010.html)
 
-### Match the whole-disk WWNs in Linux
+### Choose the lexical profile for the lab DN1 layout
+
+If CIMC shows exactly three unnamed MegaRAID virtual drives, the [lexical profile](dn1-lexical.example.json) can derive the whole-disk identities at boot. Set `boot_vd` to the VD number marked as the boot drive in CIMC. The installer uses the RAID controller's runtime SCSI NAA identifiers to find only its own Linux disks. In lexical order, the three devices must be non-removable, the first must be the recorded boot VD, and all three sector counts must match the table below. The installer reads back the three aliases before signalling completion. A mismatch stops disk naming.
+
+Pass the lexical profile as the final argument to `rebuild-iso.sh`. The installer records verified aliases in the system journal. To print the one-line readback to the boot console, add `dn1.lexical_report=1` to the installer kernel arguments.
+
+### Use an explicit WWN profile
 
 Boot a trusted Linux diagnostic environment with the appropriate MegaRAID driver and StorCLI available. CIMC supplies the RAID layout and boot designation. The patched installer opens Linux paths under `/dev/disk/by-id`, so verify those paths in the OS. The DN2 Redfish volume identifiers were UUIDs, and the DN1 Redfish response omitted volume identifiers. [Lab observations](docs/validation.md#why-disk-naming-failed)
 

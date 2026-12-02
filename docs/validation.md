@@ -61,3 +61,19 @@ In an isolated network namespace, TFTP returned the expected loader, BIOS module
 | Image rebuilt with the public builder | `8a15a8cd117c6ef878b33fb745cff5ceca35656d23aeb6f596f589eb311f163080cf654e30d8f934cd73abdde35027423f2a0f150daf6d25e6c46b77398616f7` |
 
 These hashes identify the lab files. A rebuild can differ when the filesystem metadata, tool version, or WWN profile changes. The physical installation above used an earlier build of the same disk-naming approach.
+
+## Lexical profile boot validation on December 2, 2026
+
+CIMC showed three unnamed, optimal virtual drives and marked VD0 as the boot drive. The rebuilt hybrid ISO used the lexical profile `{"boot_vd": 0}`. The builder checked the BIOS and UEFI El Torito entries and read back the patched SquashFS. Both GPT headers and arrays passed CRC validation, with the backup header at the last ISO sector. The build and PXE staging copies had the same SHA-512.
+
+```text
+4947e90dac3e1728936ea5e0970f2985ac359a7d457ef9322dd849b27c6eeff544353af72bdddb5ccacb2c71911d4fb66389a78854cb8b43bec866e927a2172c
+```
+
+The physical DN1 booted the 3.3.1-75640 derivative over Legacy PXE. With `dn1.lexical_report=1`, Serial over LAN recorded the following line after the installer created and read back all three aliases.
+
+```text
+DN1 lexical aliases verified: disk-0 -> sda, disk-1 -> sdb, disk-2 -> sdc
+```
+
+The live environment logged dependency failures for the Maglev config and OEM mount points before disk naming completed. The vKVM subsequently showed the initial Maglev Configuration Wizard. This validation ended at the wizard's initial screen, before a fresh installation.
