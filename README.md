@@ -46,7 +46,9 @@ The builder extracts the rebuilt SquashFS and manifest for readback, then prints
 
 ## 3. Boot and verify
 
-Follow the [PXE guide](pxe/README.md) to stage the ISO, select the DN1 Legacy PXE NIC for one boot, and select the standard installer. The menu also offers an explicit Manufacture selection that starts a silent reimage. The PXE configuration targets a single NIC MAC. After the installer reboots, confirm that the appliance boots from the internal RAID and that the authenticated **Software Management** page reports **3.3.1-75640**.
+Follow the [PXE guide](pxe/README.md) to stage the ISO and select the DN1 Legacy PXE NIC for one boot. **Standard installer** is the default choice. After the installer reboots, confirm that the appliance boots from the internal RAID and that the authenticated **Software Management** page reports **3.3.1-75640**.
+
+**Manufacture** is an explicit choice that reimages the RAID virtual drives without a second confirmation. With the current ISO, the lab DN1 finished application deployment and reached the Day 0 configuration wizard after a manual restart from internal RAID. See the [Manufacture hardware result](docs/validation.md#manufacture-on-the-physical-dn1-without-a-per-appliance-profile).
 
 Check the installer journal for the verified disk aliases. The PXE template includes `dn1.lexical_report=1` so the same line is visible over Serial over LAN.
 

@@ -29,7 +29,7 @@ These example WWNs were measured on the three RAID virtual drives of the physica
 
 A separate test on DN1 found the 3.x in-place upgrade workflow stopped at the End-of-Service appliance check on the installed 2.3.7.11 environment. Cisco lists the first-generation medium appliance as unsupported on 2.3.7.11. The reimage result below does not establish an upgrade path. [Cisco Catalyst Center Upgrade Guide](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/dna-center/upgrade/b_cisco_catalyst_center_upgrade_guide.pdf#page=38)
 
-## Physical installation on December 2, 2026
+## Standard installation on the physical DN1 on December 2, 2026
 
 CIMC-mapped and vKVM-mapped virtual DVD attempts timed out. The working path used the DN1 Intel i350 LOM2 in Legacy PXE mode, an existing Kea server for addressing, dnsmasq ProxyDHCP and TFTP for the PXE loader, and Python HTTP for the kernel, initramfs and ISO.
 
@@ -78,10 +78,21 @@ The live environment logged dependency failures for the Maglev config and OEM mo
 
 The separate **Manufacture 3.3.1** run used the same ISO and confirmed that the PXE menu could start the stock 3.3.1 manufacturing workflow. Serial over LAN recorded the same three verified aliases. The silent installer cleared and recreated partitions on all three virtual drives, copied the Maglev system onto the installation partition, installed GRUB on `/dev/sda` and reported successful initialization of `/dev/disk/by-label/install1`. Serial over LAN and vKVM showed the installer proceed to Key Manager and TPM2 Manager initialization. Observation ended there. The application artifact copy and full installation completion were still unverified for this run.
 
-## Build without a per-appliance profile
+## Manufacture on the physical DN1 without a per-appliance profile
 
 The current builder takes two paths. Unit tests and a run of the patched stock extractor with simulated StorCLI responses verified that a matching boot VD enables the expected disk order. A conflicting, missing, or physical boot drive causes disk naming to stop before aliases are created. The rebuilt hybrid ISO passed BIOS and UEFI El Torito and SquashFS readback checks. An independent check verified both GPT CRCs and the backup header at the last ISO sector. The kernel, initramfs and optical GRUB configuration matched the image used in the earlier hardware run.
 
 On December 2, 2026, the physical DN1 booted this ISO over Legacy PXE. The menu default was **Standard installer**, and **Manufacture 3.3.1** was selected for this run. CIMC reported VD0 as the configured boot drive. Serial over LAN confirmed `disk-0 -> sda, disk-1 -> sdb, disk-2 -> sdc` after installer-side boot VD discovery and alias readback.
 
 The silent installer recreated the partitions on all three drives, installed GRUB on `/dev/sda`, completed `Copying install-artifacts`, and rebooted. The appliance loaded the installed kernel from the internal RAID, and vKVM displayed `Starting Post-Install operations`.
+
+| Date and time (JST) | Observation |
+| --- | --- |
+| December 2, 21:52 | The first internal RAID boot reached `Starting Post-Install operations`. |
+| December 2, 22:23 | The installer began waiting for `uber-dnac 3.746.75640` to deploy. |
+| December 3, 00:13:57 | The release controller reported `DEPLOYED`. Its post-deployment actions took about 34 minutes. |
+| December 3, 00:15 | The manufacturing cleanup began cordoning and draining the node. |
+| December 3, 00:34–00:35 | CIMC still reported power on. SOL showed continuous uptime since the first RAID boot, and `mksserver` was `1/1 Running`. |
+| December 3, 00:50 | After a manual restart from internal RAID, vKVM showed **STEP #0 / STATIC IP CONFIGURATION** in the Day 0 Maglev Configuration Wizard. |
+
+This run was verified through the Day 0 prompt. The operator continued the configuration manually. The earlier Standard run reached the authenticated GUI with the initial WWN-based image. Its recorded HTTPS response and the Manufacture release status are different milestones, so the recorded times do not establish a comparable deployment duration.
