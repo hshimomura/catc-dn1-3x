@@ -17,7 +17,7 @@ With the observed DN2 names, the same name-to-path logic yields `/dev/system`, `
 
 ## WWNs measured on the physical DN1
 
-These example WWNs were measured on the three RAID virtual drives of the physical DN1 used for this test. The current resolver obtains each drive's identity from StorCLI at boot, so the build does not require recording WWNs or Redfish UUIDs.
+These example WWNs were measured on the three RAID virtual drives of the physical DN1 used for this test. The current resolver obtains each drive's identity and the configured boot VD from StorCLI at boot.
 
 | Linux path | Observation |
 | --- | --- |
@@ -62,7 +62,7 @@ These hashes identify the lab files. The table records the initial builder run a
 
 ## Lexical profile boot validation on December 2, 2026
 
-CIMC showed three unnamed, optimal virtual drives and marked VD0 as the boot drive. The rebuilt hybrid ISO used the lexical profile `{"boot_vd": 0}`. The builder checked the BIOS and UEFI El Torito entries and read back the patched SquashFS. Both GPT headers and arrays passed CRC validation, with the backup header at the last ISO sector. The build and PXE staging copies had the same SHA-512.
+CIMC showed three unnamed, optimal virtual drives and marked VD0 as the boot drive. The hybrid ISO used in these hardware runs embedded the then-required lexical profile `{"boot_vd": 0}`. The builder checked the BIOS and UEFI El Torito entries and read back the patched SquashFS. Both GPT headers and arrays passed CRC validation, with the backup header at the last ISO sector. The build and PXE staging copies had the same SHA-512.
 
 ```text
 4947e90dac3e1728936ea5e0970f2985ac359a7d457ef9322dd849b27c6eeff544353af72bdddb5ccacb2c71911d4fb66389a78854cb8b43bec866e927a2172c
@@ -77,3 +77,7 @@ DN1 lexical aliases verified: disk-0 -> sda, disk-1 -> sdb, disk-2 -> sdc
 The live environment logged dependency failures for the Maglev config and OEM mount points before disk naming completed. With **Standard installer**, the vKVM showed the initial Maglev Configuration Wizard. That run ended at the wizard's initial screen.
 
 The separate **Manufacture 3.3.1** run used the same ISO and confirmed that the PXE menu could start the stock 3.3.1 manufacturing workflow. Serial over LAN recorded the same three verified aliases. The silent installer cleared and recreated partitions on all three virtual drives, copied the Maglev system onto the installation partition, installed GRUB on `/dev/sda` and reported successful initialization of `/dev/disk/by-label/install1`. Serial over LAN and vKVM showed the installer proceed to Key Manager and TPM2 Manager initialization. Observation ended there. The application artifact copy and full installation completion were still unverified for this run.
+
+## Build without a per-appliance profile
+
+The current builder takes two paths. Unit tests and a run of the patched stock extractor with simulated StorCLI responses verified that a matching boot VD enables the expected disk order. A conflicting, missing, or physical boot drive causes disk naming to stop before aliases are created. The rebuilt hybrid ISO passed BIOS and UEFI El Torito and SquashFS readback checks. An independent check verified both GPT CRCs and the backup header at the last ISO sector. The kernel, initramfs and optical GRUB configuration matched the image used in the earlier hardware run. A full hardware run of the builder variant with boot VD discovery is pending.

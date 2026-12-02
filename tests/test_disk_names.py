@@ -22,7 +22,7 @@ class PatchTests(unittest.TestCase):
             target = Path(directory) / "udev-disk-name"
             _ = target.write_text("# different build\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "SHA-256"):
-                patch_lexical_script(target, 0)
+                patch_lexical_script(target)
 
     def test_manifest_updates_only_the_squashfs_entry(self) -> None:
         unrelated = b"0" * 32 + b" *./casper/vmlinuz\n"

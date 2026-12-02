@@ -2,17 +2,16 @@
 set -euo pipefail
 export LC_ALL=C
 
-if (( EUID != 0 || $# != 3 )); then
-    echo "Usage: sudo bash $0 INPUT.iso NEW_OUTPUT.iso DN1_PROFILE.json" >&2
+if (( EUID != 0 || $# != 2 )); then
+    echo "Usage: sudo bash $0 INPUT.iso NEW_OUTPUT.iso" >&2
     exit 2
 fi
 
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 input=$(realpath -e -- "$1")
 output=$(realpath -m -- "$2")
-profile=$(realpath -e -- "$3")
-if [[ ! -f "$input" || ! -f "$profile" || -e "$output" || -L "$2" ]]; then
-    echo "Provide an ISO and profile file, and choose a fresh output path." >&2
+if [[ ! -f "$input" || -e "$output" || -L "$2" ]]; then
+    echo "Provide an input ISO, and choose a fresh output path." >&2
     exit 2
 fi
 
@@ -25,14 +24,13 @@ xorriso -abort_on FAILURE -indev "$input" -osirrox on \
     -extract "$squash" "$work/source.squashfs" \
     -extract /md5sum.txt "$work/md5sum.txt"
 unsquashfs -strict-errors -processors 4 -d "$work/rootfs" "$work/source.squashfs"
-python3 "$project/patch_iso.py" "$work/rootfs/$script" "$profile"
+python3 "$project/patch_iso.py" script "$work/rootfs/$script"
 mksquashfs "$work/rootfs" "$work/new.squashfs" \
     -noappend -comp gzip -b 131072 -processors 4 -exit-on-error
 
 digest=$(md5sum -- "$work/new.squashfs")
 chmod u+w "$work/md5sum.txt"
-python3 "$project/patch_iso.py" "$work/rootfs/$script" "$profile" \
-    "$work/md5sum.txt" "${digest%% *}"
+python3 "$project/patch_iso.py" manifest "$work/md5sum.txt" "${digest%% *}"
 
 xorriso -abort_on FAILURE -indev "$input" -outdev "$work/result.iso" \
     -compliance no_emul_toc -padding included -overwrite on -map "$work/new.squashfs" "$squash" \

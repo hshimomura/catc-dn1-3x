@@ -20,15 +20,7 @@ show virtual-drive 0 detail
 
 Record each virtual drive's number, name, health, capacity, RAID level, and `Boot Drive` flag. In the detail command, replace `0` with the drive number you want to inspect. In the lab comparison, the DN1 had three unnamed virtual drives and the DN2 had `SYSTEM`, `FUSION`, and `NDP`. VD0 was the boot drive on both. The equivalent web UI is **Storage → RAID controller → Virtual Drive Info**. [Cisco IMC storage CLI](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c/sw/cli/config/guide/4_3/b_cisco_ucs_c-series_cli_configuration_guide_43/b_Cisco_UCS_C-Series_CLI_Configuration_Guide_41_chapter_01010.html)
 
-### Set the boot virtual drive
-
-Copy the [example profile](dn1-lexical.example.json) to `dn1-profile.json`. Set `boot_vd` to the VD number marked as the boot drive in CIMC. VD0 was the boot drive on the tested DN1.
-
-```sh
-cp dn1-lexical.example.json dn1-profile.json
-```
-
-During installation, StorCLI supplies the SCSI NAA identifiers of the three unnamed MegaRAID virtual drives. The resolver matches those identifiers to their non-removable Linux whole disks and sorts the Linux device names lexically. It requires the first device to be the boot VD recorded in CIMC and verifies all three sector counts against the table below. It reads back all three aliases before signalling completion. The build profile needs only `boot_vd`. [WWNs measured on the lab DN1](docs/validation.md#wwns-measured-on-the-physical-dn1)
+During installation, the bundled StorCLI reads the configured boot virtual drive with `/c0 show bootdrive` and obtains the SCSI NAA identifiers of the three unnamed MegaRAID virtual drives. The resolver matches those identifiers to non-removable Linux whole disks, sorts the Linux device names lexically, and uses the table below to check all three sizes. The first device must be the controller's configured boot VD. If the boot VD is missing, ambiguous, or inconsistent with the Linux order, disk naming stops before creating aliases. After verification, the resolver writes and reads back all three aliases. [Broadcom MegaRAID StorCLI guide](https://www.cisco.com/c/dam/en/us/td/docs/unified_computing/ucs/3rd-party/lsi/mrsas/userguide_june_2017/pub-005110_DB15-001199-08_2017-06-09_MR-614-SW-UG.pdf#page=232)
 
 | Role | Size in 512-byte sectors |
 | --- | ---: |
@@ -43,13 +35,14 @@ On Linux, install Bash, Python 3.10+, GNU coreutils, xorriso and squashfs-tools.
 ```sh
 sudo bash rebuild-iso.sh \
   /path/to/CatC-SW-3.3.1-75640.iso \
-  /path/to/CatC-SW-3.3.1-75640-dn1.iso \
-  dn1-profile.json
+  /path/to/CatC-SW-3.3.1-75640-dn1.iso
 ```
+
+The same image can be used for DN1 appliances with the matching RAID layout. [WWNs measured on the lab DN1](docs/validation.md#wwns-measured-on-the-physical-dn1)
 
 The builder checks the stock `udev-disk-name` SHA-256 for this build, adds the [lexical resolver](dn1_disk_names.py) to the MegaRAID code path, rebuilds `/casper/filesystem.squashfs`, and updates its entry in `/md5sum.txt`. It replays the original boot layout with xorriso and checks the BIOS and UEFI El Torito entries, GRUB MBR, GPT and Apple Partition Map. Including xorriso's padding in the image places the backup GPT at the last sector of the resulting file. A larger USB device has its own last sector. [xorriso boot layout and padding](https://manpages.debian.org/unstable/xorriso/xorriso.1.en.html)
 
-The builder extracts the rebuilt SquashFS and manifest for readback, then prints the ISO SHA-512. Write the ISO to a new output path. Physical USB boot was unreliable in the lab. The [PXE guide](pxe/README.md) covers the route that completed installation.
+The builder extracts the rebuilt SquashFS and manifest for readback, then prints the ISO SHA-512. Physical USB boot was unreliable in the lab. The [PXE guide](pxe/README.md) covers the route that completed installation.
 
 ## 3. Boot and verify
 

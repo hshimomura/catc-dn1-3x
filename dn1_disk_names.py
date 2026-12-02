@@ -1,6 +1,7 @@
 """Size-checked fallback for three unnamed lab DN1 MegaRAID drives."""
 
 import os as _dn1_os
+import re as _dn1_re
 import stat as _dn1_stat
 from collections.abc import Callable
 from pathlib import Path
@@ -23,6 +24,19 @@ def read_dn1_device(wwn: str) -> tuple[str, int]:
     if (device / "removable").read_text(encoding="ascii").strip() != "0":
         raise ValueError("DN1: expected a non-removable device")
     return device.name, int((device / "size").read_text(encoding="ascii"))
+
+
+def parse_dn1_boot_vd(output: str) -> int:
+    statuses = _dn1_re.findall(r"(?m)^[ \t]*Status[ \t]*=[ \t]*(\w+)[ \t]*\r?$", output)
+    drives = [
+        match[1]
+        for match in _dn1_re.finditer(r"(?m)^[ \t]*BootDrive[ \t]+([^\r\n]+)", output)
+    ]
+    if statuses == ["Success"] and len(drives) == 1:
+        virtual_drive = _dn1_re.fullmatch(r"VD:([0-9]+)", drives[0].strip())
+        if virtual_drive is not None:
+            return int(virtual_drive[1])
+    raise ValueError("DN1: StorCLI did not report one configured boot virtual drive")
 
 
 def resolve_dn1_lexical_names(

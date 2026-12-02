@@ -2,23 +2,11 @@
 
 import argparse
 import hashlib
-import json
 import re
 from pathlib import Path
 from typing import cast
 
 STOCK_SHA256 = "8d2c6c9d326cd6090d8cd1e3e389cee49e3c28b50eba5a7687f8311baa87dc3c"
-
-
-def read_profile(path: Path) -> int:
-    data = cast(object, json.loads(path.read_text(encoding="utf-8")))
-    if not isinstance(data, dict):
-        raise TypeError("The DN1 profile must be a JSON object")
-    fields = cast(dict[str, object], data)
-    boot_vd = fields.get("boot_vd")
-    if fields.keys() != {"boot_vd"} or type(boot_vd) is not int or boot_vd < 0:
-        raise ValueError("The DN1 profile must contain only a nonnegative boot_vd")
-    return boot_vd
 
 
 def source_with_resolver(path: Path) -> str:
@@ -35,7 +23,7 @@ def write_patched_script(path: Path, source: str) -> None:
     _ = path.write_text(source, encoding="utf-8")
 
 
-def patch_lexical_script(path: Path, boot_vd: int) -> None:
+def patch_lexical_script(path: Path) -> None:
     source = source_with_resolver(path)
     source = source.replace(
         '    for virtual_drives in call_json["Controllers"]',
@@ -51,7 +39,9 @@ def patch_lexical_script(path: Path, boot_vd: int) -> None:
     )
     source = source.replace(
         '    logging.info("VD Mapping: {}".format(mapping))\n    return mapping',
-        f"    return resolve_dn1_lexical_names(mapping, volume_ids, {boot_vd}, read_dn1_device)",
+        '    boot = ShellCommand.run_command_with_poll(["/usr/bin/storcli", "/c0", "show", "bootdrive"])\n'
+        + "    boot_vd = parse_dn1_boot_vd(boot.out)\n"
+        + "    return resolve_dn1_lexical_names(mapping, volume_ids, boot_vd, read_dn1_device)",
         1,
     )
     # Keep ISO-specific controller discovery and retry behavior. Name all three
@@ -89,21 +79,20 @@ def patch_manifest(source: bytes, digest: str) -> bytes:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("script", type=Path)
-    _ = parser.add_argument("profile", type=Path)
-    _ = parser.add_argument("manifest", type=Path, nargs="?")
-    _ = parser.add_argument("squashfs_md5", nargs="?")
+    commands = parser.add_subparsers(dest="command", required=True)
+    _ = commands.add_parser("script").add_argument("path", type=Path)
+    manifest = commands.add_parser("manifest")
+    _ = manifest.add_argument("path", type=Path)
+    _ = manifest.add_argument("squashfs_md5")
     args = parser.parse_args()
-    script = cast(Path, args.script)
-    profile = read_profile(cast(Path, args.profile))
-    manifest = cast(Path | None, args.manifest)
-    digest = cast(str | None, args.squashfs_md5)
-    if manifest is None and digest is None:
-        patch_lexical_script(script, profile)
-        return
-    if manifest is None or digest is None or not re.fullmatch(r"[0-9a-f]{32}", digest):
-        parser.error("Provide both the manifest path and the 32-digit SquashFS MD5")
-    _ = manifest.write_bytes(patch_manifest(manifest.read_bytes(), digest))
+    path = cast(Path, args.path)
+    if cast(str, args.command) == "script":
+        patch_lexical_script(path)
+    else:
+        digest = cast(str, args.squashfs_md5)
+        if not re.fullmatch(r"[0-9a-f]{32}", digest):
+            parser.error("Provide a 32-digit SquashFS MD5")
+        _ = path.write_bytes(patch_manifest(path.read_bytes(), digest))
 
 
 if __name__ == "__main__":

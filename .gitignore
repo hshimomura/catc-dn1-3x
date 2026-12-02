@@ -2,4 +2,3 @@ __pycache__/
 .ruff_cache/
 *.iso
 *.squashfs
-dn1-profile.json

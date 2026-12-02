@@ -1,4 +1,3 @@
-import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,10 +5,10 @@ from unittest.mock import patch
 
 from dn1_disk_names import (
     create_dn1_lexical_links,
+    parse_dn1_boot_vd,
     read_dn1_device,
     resolve_dn1_lexical_names,
 )
-from patch_iso import read_profile
 
 VOLUMES = [("ndp", 2), ("system", 0), ("data", 1)]
 UNNAMED = {wwn: "" for wwn, _ in VOLUMES}
@@ -83,25 +82,35 @@ class LexicalTests(unittest.TestCase):
             self.assertFalse((dev / "disk-0").is_symlink())
             self.assertFalse((dev / "disk-1").is_symlink())
 
-    def test_lexical_profile_refuses_mixed_or_invalid_settings(self) -> None:
-        example = Path(__file__).resolve().parents[1] / "dn1-lexical.example.json"
-        self.assertEqual(read_profile(example), 0)
-        with TemporaryDirectory() as directory:
-            path = Path(directory) / "profile.json"
-            for config in (
-                '{"boot_vd":true}',
-                '{"boot_vd":-1}',
-                '{"boot_vd":0,"wwns":[]}',
-            ):
-                _ = path.write_text(config, encoding="utf-8")
-                with self.subTest(config=config), self.assertRaises(ValueError):
-                    _ = read_profile(path)
+    def test_storcli_reports_a_virtual_boot_drive(self) -> None:
+        output = """Controller = 0
+Status = Success
+Description = None
 
-    def test_pre_recorded_wwn_profile_is_rejected(self) -> None:
-        records = [f"0x{number:032x}" for number in range(1, 4)]
-        configuration = {"system_wwn": records[0], "wwns": records}
-        with TemporaryDirectory() as directory:
-            path = Path(directory) / "profile.json"
-            _ = path.write_text(json.dumps(configuration), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "boot_vd"):
-                _ = read_profile(path)
+-----------------
+Property Value
+-----------------
+BootDrive VD:0
+-----------------
+"""
+        self.assertEqual(parse_dn1_boot_vd(output), 0)
+        self.assertEqual(parse_dn1_boot_vd(output.replace("VD:0", "VD:17")), 17)
+
+    def test_storcli_requires_one_unambiguous_virtual_boot_drive(self) -> None:
+        for output in (
+            "Status = Success\nBootDrive No Boot Drive",
+            "Status = Success\nBootDrive PD:32_0",
+            "Status = Success\nBootDrive VD:0\nBootDrive VD:1",
+            "Status = Success\nBootDrive VD:0\nBootDrive PD:32_0",
+            "Status = Failure\nBootDrive VD:0",
+            "Status = Success",
+        ):
+            with (
+                self.subTest(output=output),
+                self.assertRaisesRegex(ValueError, "boot virtual drive"),
+            ):
+                _ = parse_dn1_boot_vd(output)
+
+    def test_matching_sizes_do_not_override_controller_boot_drive(self) -> None:
+        with self.assertRaisesRegex(ValueError, "boot VD or sizes"):
+            _ = resolve_dn1_lexical_names(UNNAMED, VOLUMES, 1, DEVICES.__getitem__)
