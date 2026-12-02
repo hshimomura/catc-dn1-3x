@@ -80,4 +80,8 @@ The separate **Manufacture 3.3.1** run used the same ISO and confirmed that the 
 
 ## Build without a per-appliance profile
 
-The current builder takes two paths. Unit tests and a run of the patched stock extractor with simulated StorCLI responses verified that a matching boot VD enables the expected disk order. A conflicting, missing, or physical boot drive causes disk naming to stop before aliases are created. The rebuilt hybrid ISO passed BIOS and UEFI El Torito and SquashFS readback checks. An independent check verified both GPT CRCs and the backup header at the last ISO sector. The kernel, initramfs and optical GRUB configuration matched the image used in the earlier hardware run. A full hardware run of the builder variant with boot VD discovery is pending.
+The current builder takes two paths. Unit tests and a run of the patched stock extractor with simulated StorCLI responses verified that a matching boot VD enables the expected disk order. A conflicting, missing, or physical boot drive causes disk naming to stop before aliases are created. The rebuilt hybrid ISO passed BIOS and UEFI El Torito and SquashFS readback checks. An independent check verified both GPT CRCs and the backup header at the last ISO sector. The kernel, initramfs and optical GRUB configuration matched the image used in the earlier hardware run.
+
+On December 2, 2026, the physical DN1 booted this ISO over Legacy PXE. The menu default was **Standard installer**, and **Manufacture 3.3.1** was selected for this run. CIMC reported VD0 as the configured boot drive. Serial over LAN confirmed `disk-0 -> sda, disk-1 -> sdb, disk-2 -> sdc` after installer-side boot VD discovery and alias readback.
+
+The silent installer recreated the partitions on all three drives, installed GRUB on `/dev/sda`, completed `Copying install-artifacts`, and rebooted. The appliance loaded the installed kernel from the internal RAID, and vKVM displayed `Starting Post-Install operations`.
