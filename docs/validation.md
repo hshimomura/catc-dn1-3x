@@ -1,0 +1,63 @@
+# Hardware observations and results
+
+## Why disk naming failed
+
+The stock 3.3.1-75640 ISO still contains the `DN1-HW-APL` identifier in its zswap setup script. This led to checking individual installation stages for DN1 compatibility. The disk-naming failure was traced to the MegaRAID virtual-drive names.
+
+On the lab DN1, `storcli` listed three healthy virtual drives but returned an empty `Name` for each. The stock `udev-disk-name` looked up each drive by its SCSI NAA identifier and used the controller name to form a link under `/dev/`. The empty name produced `/dev/` itself as the link path. The resulting `FileExistsError` prevented creation of `/run/udev-disk-name-done`, which the wizard was waiting for.
+
+| CIMC virtual drive | Tested DN1 (DN1-HW-APL, C220 M4) | Comparison DN2 (DN2-HW-APL, C220 M5) |
+| --- | --- | --- |
+| Controller | UCSCMRAID12G | UCSC-RAID-M5 |
+| VD0 | Empty, 456,809 MiB, boot | SYSTEM, 456,809 MiB, boot |
+| VD1 | Empty, 1,830,101 MiB | FUSION, 1,830,101 MiB |
+| VD2 | Empty, 3,660,202 MiB | NDP, 5,490,303 MiB |
+
+With the observed DN2 names, the same name-to-path logic yields `/dev/system`, `/dev/fusion` and `/dev/ndp`. The DN2 CIMC Redfish view supplied UUID-form durable identifiers. Those identifiers are from a different observation surface than the DN1 Linux `/dev/disk/by-id/wwn-<WWN>` values. The latter were measured on the physical DN1 and are specific to its virtual drives. This comparison covers two lab appliances.
+
+## WWNs measured on the physical DN1
+
+The following entries were measured on the DN1 used for this test. They illustrate the expected paths and the three-WWN allowlist. Match your own controller and Linux inventory before building an image.
+
+| Linux path | Observation |
+| --- | --- |
+| `/dev/disk/by-id/wwn-0x6f80bcbeac3e3f40219ead904dc303a4` | Boot virtual drive (`system_wwn`) |
+| `/dev/disk/by-id/wwn-0x6f80bcbeac3e3f40219eb2ea9f699b3c` | Other observed virtual drive |
+| `/dev/disk/by-id/wwn-0x6f80bcbeac3e3f40219eb44cb485679c` | Other observed virtual drive |
+
+The resolver uses the observed sector count to distinguish `disk-1` from `disk-2`. The example profile uses synthetic values so it can serve as a template.
+
+## In-place upgrade scope
+
+A separate test on DN1 found the 3.x in-place upgrade workflow stopped at the End-of-Service appliance check on the installed 2.3.7.11 environment. Cisco lists the first-generation medium appliance as unsupported on 2.3.7.11. The reimage result below does not establish an upgrade path. [Cisco Catalyst Center Upgrade Guide](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/dna-center/upgrade/b_cisco_catalyst_center_upgrade_guide.pdf#page=38)
+
+## Physical installation on December 2, 2026
+
+CIMC-mapped and vKVM-mapped virtual DVD attempts timed out. The working path used the DN1 Intel i350 LOM2 in Legacy PXE mode, an existing Kea server for addressing, dnsmasq ProxyDHCP and TFTP for the PXE loader, and Python HTTP for the kernel, initramfs and ISO.
+
+| Time (JST) | Observation |
+| --- | --- |
+| 13:55 | SystemRescue reached its shell over the same network boot path. |
+| 14:02–14:03 | DN1 fetched the Catalyst Center kernel, initramfs and ISO. |
+| 14:22 | Installer finished copying the split application artifacts and rebooted. |
+| 14:28 | Internal RAID boot reached `Starting Post-Install operations`. |
+| 15:04 | Application deployment began for `uber-dnac 3.746.75640`. |
+| 15:39 | HTTPS replied with HTTP 200. |
+| 16:53 | The authenticated Software Management screen displayed `Release 3.3.1-75640`. |
+
+This run recorded an installed build and a working GUI. Future online updates and the behavior of individual packages were outside the test.
+
+## Published builder verification
+
+The public builder was run on Linux with xorriso 1.5.6 and squashfs-tools 4.6.1 against an archived 3.3.1-75640 input. An earlier check of the lab source's internal MD5 manifest reported 14 mismatches outside the SquashFS. A successful Cisco signature check was not recorded for that copy. The builder replaces only the SquashFS checksum. Verify your own stock input against Cisco's published checksum.
+
+The rebuilt media was checked for BIOS and UEFI El Torito entries, a GRUB MBR, GPT, and Apple Partition Map. The SquashFS, its manifest, and the patched naming script passed readback. The resolver and patcher passed seven unit tests. The primary and backup GPT headers and partition arrays passed CRC validation. The backup header is at LBA 60809683, the last sector of the rebuilt ISO. The Kea 2.6.3 reservation and dnsmasq 2.91 ProxyDHCP example passed syntax checks. The Kea-native metadata alternative was evaluated by configuration validation; the physical install used the ProxyDHCP path above.
+
+In an isolated network namespace, TFTP returned the expected loader, BIOS module and MAC-specific configuration. Python HTTP returned byte-identical copies of the archived kernel and initramfs. The SHA-512 of the complete HTTP response matched the rebuilt image and the staged ISO.
+
+| Lab artifact | SHA-512 |
+| --- | --- |
+| Archived 3.3.1-75640 source | `3c1e39c7266c029f8bbccf37f5ad12fec6b067a441ffcbf3c0e0253dd5f8b659a8f2d5c7259476777d286c88736b93a4788790acdb430ce291a6c657845c3b97` |
+| Image rebuilt with the public builder | `8a15a8cd117c6ef878b33fb745cff5ceca35656d23aeb6f596f589eb311f163080cf654e30d8f934cd73abdde35027423f2a0f150daf6d25e6c46b77398616f7` |
+
+These hashes identify the lab files. A rebuild can differ when the filesystem metadata, tool version, or WWN profile changes. The physical installation above used an earlier build of the same disk-naming approach.
