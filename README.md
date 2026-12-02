@@ -40,9 +40,9 @@ sudo bash rebuild-iso.sh \
 
 The same image can be used for DN1 appliances with the matching RAID layout. [WWNs measured on the lab DN1](docs/validation.md#wwns-measured-on-the-physical-dn1)
 
-The builder checks the stock `udev-disk-name` SHA-256 for this build, adds the [lexical resolver](dn1_disk_names.py) to the MegaRAID code path, rebuilds `/casper/filesystem.squashfs`, and updates its entry in `/md5sum.txt`. It replays the original boot layout with xorriso and checks the BIOS and UEFI El Torito entries, GRUB MBR, GPT and Apple Partition Map. Including xorriso's padding in the image places the backup GPT at the last sector of the resulting file. A larger USB device has its own last sector. [xorriso boot layout and padding](https://manpages.debian.org/unstable/xorriso/xorriso.1.en.html)
+The builder patches `udev-disk-name`, rebuilds the installer filesystem, updates the ISO manifest, and verifies that the rebuilt image preserves the original hybrid boot layout.
 
-The builder extracts the rebuilt SquashFS and manifest for readback, then prints the ISO SHA-512. Physical USB boot was unreliable in the lab. The [PXE guide](pxe/README.md) covers the route that completed installation.
+Physical USB boot was unreliable in the lab. The [PXE guide](pxe/README.md) covers the route that completed installation.
 
 ## 3. Boot and verify
 

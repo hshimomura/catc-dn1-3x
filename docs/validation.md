@@ -45,6 +45,12 @@ CIMC-mapped and vKVM-mapped virtual DVD attempts timed out. The working path use
 
 This run recorded an installed build and a working GUI. Future online updates and the behavior of individual packages were outside the test.
 
+## Hybrid ISO builder checks
+
+The builder checks the stock `udev-disk-name` against the expected SHA-256 for 3.3.1-75640 before adding the [lexical resolver](../dn1_disk_names.py) to the MegaRAID code path. It rebuilds `/casper/filesystem.squashfs` and updates its entry in `/md5sum.txt`. After rebuilding the ISO, it reads back the SquashFS and manifest and prints the ISO SHA-512.
+
+xorriso replays the original boot layout with `-boot_image any replay`. The builder checks the BIOS and UEFI El Torito entries, the GRUB MBR, GPT, and Apple Partition Map. With `-padding included`, the backup GPT header is at the last sector of the ISO file. A USB device larger than the ISO has its own last sector. [xorriso boot layout and padding](https://manpages.debian.org/unstable/xorriso/xorriso.1.en.html)
+
 ## Initial builder verification
 
 The public builder was run on Linux with xorriso 1.5.6 and squashfs-tools 4.6.1 against an archived 3.3.1-75640 input. An earlier check of the lab source's internal MD5 manifest reported 14 mismatches outside the SquashFS. A successful Cisco signature check was not recorded for that copy. The builder replaces only the SquashFS checksum. Verify your own stock input against Cisco's published checksum.
