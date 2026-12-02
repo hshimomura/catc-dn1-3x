@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -95,3 +96,12 @@ class LexicalTests(unittest.TestCase):
                 _ = path.write_text(config, encoding="utf-8")
                 with self.subTest(config=config), self.assertRaises(ValueError):
                     _ = read_profile(path)
+
+    def test_pre_recorded_wwn_profile_is_rejected(self) -> None:
+        records = [f"0x{number:032x}" for number in range(1, 4)]
+        configuration = {"system_wwn": records[0], "wwns": records}
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "profile.json"
+            _ = path.write_text(json.dumps(configuration), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "boot_vd"):
+                _ = read_profile(path)

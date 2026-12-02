@@ -4,7 +4,7 @@ Use a lab VLAN shared by the DN1 LOM (Intel i350) and the PXE server. The exampl
 
 ## Stage the payload
 
-On Debian, `pxelinux` provides `/usr/lib/PXELINUX/lpxelinux.0` (the variant with HTTP support) and `syslinux-common` provides `/usr/lib/syslinux/modules/bios/ldlinux.c32`. Install both and use files from matching Syslinux versions. Stage as an unprivileged user in a directory readable by the HTTP and TFTP processes.
+On Debian, `pxelinux` provides `/usr/lib/PXELINUX/lpxelinux.0` (the variant with HTTP support) and `syslinux-common` provides `ldlinux.c32`, `menu.c32`, `libcom32.c32`, and `libutil.c32` under `/usr/lib/syslinux/modules/bios/`. Install both and use files from matching Syslinux versions. Stage as an unprivileged user in a directory readable by the HTTP and TFTP processes.
 
 ```sh
 bash pxe/stage.sh /path/to/CatC-SW-3.3.1-75640-dn1.iso "$HOME/catc-pxe"
@@ -30,8 +30,8 @@ Alternatively, on a lab where Kea supplies the PXE metadata, add the [example re
 ## Boot once and check
 
 1. In CIMC vKVM, open F6 at POST and choose the physical Legacy PXE NIC. The lab used `IBA GE Slot 0101` (LOM2).
-2. Check for TFTP requests for the loader, `ldlinux.c32` and the MAC-specific configuration. Check HTTP for the kernel and initramfs followed by the ISO. `SYSAPPEND 2` passes the MAC of the selected NIC to Linux as `BOOTIF`.
-3. When the Maglev wizard appears, verify the target appliance and review the installer inputs before confirming the reimage.
+2. Check for TFTP requests for the loader, the BIOS menu modules and the MAC-specific configuration. Check HTTP for the kernel and initramfs followed by the ISO. `SYSAPPEND 2` passes the MAC of the selected NIC to Linux as `BOOTIF`.
+3. The PXE menu waits for an explicit selection. Choose **Standard installer (DN1 lexical disk mapping)** to use the Maglev wizard and review the inputs before confirming the reimage. Choose **Manufacture 3.3.1 (reimages disks)** only to start the silent manufacturing workflow. It uses the stock 3.3.1 Manufacture arguments `manufacture=maglevsystemseed prime=true` and can repartition all three RAID virtual drives without another prompt.
 4. After the automatic reboot, check vKVM for internal RAID and post-install startup. Verify the installed release in the authenticated GUI. Stop the temporary PXE and HTTP processes after the lab run.
 
-For a CIMC serial-over-LAN session configured on COM0 at 115200, the optional PXELINUX settings are `SERIAL 0 115200` as the first configuration directive and `console=tty0 console=ttyS0,115200n8` in `APPEND`.
+The template includes console settings for CIMC Serial over LAN on COM0 at 115200 baud. After the ISO loads, look for the `DN1 lexical aliases verified` line. The [hardware results](../docs/validation.md) show the milestones reached with each menu option.

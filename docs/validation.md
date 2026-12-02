@@ -17,15 +17,13 @@ With the observed DN2 names, the same name-to-path logic yields `/dev/system`, `
 
 ## WWNs measured on the physical DN1
 
-The following entries were measured on the DN1 used for this test. They illustrate the expected paths and the three-WWN allowlist. Match your own controller and Linux inventory before building an image.
+These example WWNs were measured on the three RAID virtual drives of the physical DN1 used for this test. The current resolver obtains each drive's identity from StorCLI at boot, so the build does not require recording WWNs or Redfish UUIDs.
 
 | Linux path | Observation |
 | --- | --- |
-| `/dev/disk/by-id/wwn-0x6f80bcbeac3e3f40219ead904dc303a4` | Boot virtual drive (`system_wwn`) |
+| `/dev/disk/by-id/wwn-0x6f80bcbeac3e3f40219ead904dc303a4` | Boot virtual drive (VD0) |
 | `/dev/disk/by-id/wwn-0x6f80bcbeac3e3f40219eb2ea9f699b3c` | Other observed virtual drive |
 | `/dev/disk/by-id/wwn-0x6f80bcbeac3e3f40219eb44cb485679c` | Other observed virtual drive |
-
-The resolver uses the observed sector count to distinguish `disk-1` from `disk-2`. The example profile uses synthetic values so it can serve as a template.
 
 ## In-place upgrade scope
 
@@ -47,7 +45,7 @@ CIMC-mapped and vKVM-mapped virtual DVD attempts timed out. The working path use
 
 This run recorded an installed build and a working GUI. Future online updates and the behavior of individual packages were outside the test.
 
-## Published builder verification
+## Initial builder verification
 
 The public builder was run on Linux with xorriso 1.5.6 and squashfs-tools 4.6.1 against an archived 3.3.1-75640 input. An earlier check of the lab source's internal MD5 manifest reported 14 mismatches outside the SquashFS. A successful Cisco signature check was not recorded for that copy. The builder replaces only the SquashFS checksum. Verify your own stock input against Cisco's published checksum.
 
@@ -58,9 +56,9 @@ In an isolated network namespace, TFTP returned the expected loader, BIOS module
 | Lab artifact | SHA-512 |
 | --- | --- |
 | Archived 3.3.1-75640 source | `3c1e39c7266c029f8bbccf37f5ad12fec6b067a441ffcbf3c0e0253dd5f8b659a8f2d5c7259476777d286c88736b93a4788790acdb430ce291a6c657845c3b97` |
-| Image rebuilt with the public builder | `8a15a8cd117c6ef878b33fb745cff5ceca35656d23aeb6f596f589eb311f163080cf654e30d8f934cd73abdde35027423f2a0f150daf6d25e6c46b77398616f7` |
+| Image rebuilt with the initial public builder | `8a15a8cd117c6ef878b33fb745cff5ceca35656d23aeb6f596f589eb311f163080cf654e30d8f934cd73abdde35027423f2a0f150daf6d25e6c46b77398616f7` |
 
-These hashes identify the lab files. A rebuild can differ when the filesystem metadata, tool version, or WWN profile changes. The physical installation above used an earlier build of the same disk-naming approach.
+These hashes identify the lab files. The table records the initial builder run and its archived input. The completed installation above predates the current lexical resolver. Filesystem metadata and tool versions can change the hash of a rebuild.
 
 ## Lexical profile boot validation on December 2, 2026
 
@@ -76,4 +74,6 @@ The physical DN1 booted the 3.3.1-75640 derivative over Legacy PXE. With `dn1.le
 DN1 lexical aliases verified: disk-0 -> sda, disk-1 -> sdb, disk-2 -> sdc
 ```
 
-The live environment logged dependency failures for the Maglev config and OEM mount points before disk naming completed. The vKVM subsequently showed the initial Maglev Configuration Wizard. This validation ended at the wizard's initial screen, before a fresh installation.
+The live environment logged dependency failures for the Maglev config and OEM mount points before disk naming completed. With **Standard installer**, the vKVM showed the initial Maglev Configuration Wizard. That run ended at the wizard's initial screen.
+
+The separate **Manufacture 3.3.1** run used the same ISO and confirmed that the PXE menu could start the stock 3.3.1 manufacturing workflow. Serial over LAN recorded the same three verified aliases. The silent installer cleared and recreated partitions on all three virtual drives, copied the Maglev system onto the installation partition, installed GRUB on `/dev/sda` and reported successful initialization of `/dev/disk/by-label/install1`. Serial over LAN and vKVM showed the installer proceed to Key Manager and TPM2 Manager initialization. Observation ended there. The application artifact copy and full installation completion were still unverified for this run.

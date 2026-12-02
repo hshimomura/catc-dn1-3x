@@ -1,7 +1,6 @@
 """Patch the narrowly scoped installer script and media checksum entry."""
 
 import argparse
-import ast
 import hashlib
 import json
 import re
@@ -9,34 +8,17 @@ from pathlib import Path
 from typing import cast
 
 STOCK_SHA256 = "8d2c6c9d326cd6090d8cd1e3e389cee49e3c28b50eba5a7687f8311baa87dc3c"
-WWN = re.compile(r"0x[0-9a-f]{32}")
 
 
-def read_profile(path: Path) -> tuple[str, tuple[str, ...]] | int:
+def read_profile(path: Path) -> int:
     data = cast(object, json.loads(path.read_text(encoding="utf-8")))
     if not isinstance(data, dict):
         raise TypeError("The DN1 profile must be a JSON object")
     fields = cast(dict[str, object], data)
-    if "boot_vd" in fields:
-        boot_vd = fields["boot_vd"]
-        if fields.keys() != {"boot_vd"} or type(boot_vd) is not int or boot_vd < 0:
-            raise ValueError(
-                "A lexical profile must contain only a nonnegative boot_vd"
-            )
-        return boot_vd
-    system = fields.get("system_wwn")
-    wwns = fields.get("wwns")
-    if not isinstance(system, str) or not isinstance(wwns, list):
-        raise TypeError("Expected system_wwn and a list of WWNs")
-    identifiers: list[str] = []
-    for value in cast(list[object], wwns):
-        if not isinstance(value, str) or not WWN.fullmatch(value.lower()):
-            raise ValueError("Expected a 0x-prefixed, 32-digit WWN")
-        identifiers.append(value.lower())
-    system = system.lower()
-    if len(identifiers) != 3 or len(set(identifiers)) != 3 or system not in identifiers:
-        raise ValueError("Expected three distinct WWNs including system_wwn")
-    return system, tuple(identifiers)
+    boot_vd = fields.get("boot_vd")
+    if fields.keys() != {"boot_vd"} or type(boot_vd) is not int or boot_vd < 0:
+        raise ValueError("The DN1 profile must contain only a nonnegative boot_vd")
+    return boot_vd
 
 
 def source_with_resolver(path: Path) -> str:
@@ -51,25 +33,6 @@ def source_with_resolver(path: Path) -> str:
 def write_patched_script(path: Path, source: str) -> None:
     _ = compile(source, str(path), "exec")
     _ = path.write_text(source, encoding="utf-8")
-
-
-def patch_script(path: Path, system: str, wwns: tuple[str, ...]) -> None:
-    source = source_with_resolver(path)
-    tree = ast.parse(source)
-    [megaraid] = [
-        node
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef)
-        and node.name == "extract_wwn_to_vd_mapping_megaraid"
-    ]
-    lines = source.splitlines(keepends=True)
-    # Insert before the existing mapping log and return.
-    log_line = megaraid.body[-2].lineno - 1
-    lines.insert(
-        log_line,
-        f"    mapping = resolve_dn1_names(mapping, {system!r}, set({wwns!r}), read_dn1_sectors)\n",
-    )
-    write_patched_script(path, "".join(lines))
 
 
 def patch_lexical_script(path: Path, boot_vd: int) -> None:
@@ -136,10 +99,7 @@ def main() -> None:
     manifest = cast(Path | None, args.manifest)
     digest = cast(str | None, args.squashfs_md5)
     if manifest is None and digest is None:
-        if isinstance(profile, int):
-            patch_lexical_script(script, profile)
-        else:
-            patch_script(script, *profile)
+        patch_lexical_script(script, profile)
         return
     if manifest is None or digest is None or not re.fullmatch(r"[0-9a-f]{32}", digest):
         parser.error("Provide both the manifest path and the 32-digit SquashFS MD5")

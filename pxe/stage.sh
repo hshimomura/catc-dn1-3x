@@ -12,8 +12,9 @@ mkdir -- "$stage"
 mkdir -p -- "$stage/http/catc" "$stage/tftp/pxelinux.cfg"
 payload=$(realpath -e -- "$stage/http/catc")
 syslinux_root=${SYSLINUX_ROOT:-/usr/lib}
+bios_modules="$syslinux_root/syslinux/modules/bios"
 cp -- "$syslinux_root/PXELINUX/lpxelinux.0" \
-    "$syslinux_root/syslinux/modules/bios/ldlinux.c32" "$stage/tftp/"
+    "$bios_modules"/{ldlinux,menu,libcom32,libutil}.c32 "$stage/tftp/"
 xorriso -abort_on FAILURE -indev "$iso" -osirrox on \
     -extract /casper/vmlinuz "$payload/vmlinuz" \
     -extract /casper/initrd.img "$payload/initrd.img"

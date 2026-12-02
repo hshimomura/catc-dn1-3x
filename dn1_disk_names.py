@@ -18,38 +18,11 @@ def _dn1_block_device(wwn: str) -> Path:
     return device
 
 
-def read_dn1_sectors(wwn: str) -> int:
-    return int((_dn1_block_device(wwn) / "size").read_text(encoding="ascii"))
-
-
 def read_dn1_device(wwn: str) -> tuple[str, int]:
     device = _dn1_block_device(wwn)
     if (device / "removable").read_text(encoding="ascii").strip() != "0":
         raise ValueError("DN1: expected a non-removable device")
     return device.name, int((device / "size").read_text(encoding="ascii"))
-
-
-def resolve_dn1_names(
-    mapping: dict[str, str],
-    system_wwn: str,
-    expected_wwns: set[str],
-    read_sectors: Callable[[str], int],
-) -> dict[str, str]:
-    if mapping.keys() != expected_wwns or any(mapping.values()):
-        return mapping
-
-    names_by_sectors = {size: f"disk-{index}" for index, size in enumerate(DN1_SECTORS)}
-    resolved: dict[str, str] = {}
-    for wwn in mapping:
-        sectors = read_sectors(wwn)
-        name = names_by_sectors.get(sectors)
-        if name is None or (wwn == system_wwn) != (name == "disk-0"):
-            raise ValueError(f"Unexpected DN1 virtual-drive size: {sectors} sectors")
-        resolved[wwn] = name
-
-    if len(set(resolved.values())) != len(expected_wwns):
-        raise ValueError("Expected three distinct DN1 drive roles")
-    return resolved
 
 
 def resolve_dn1_lexical_names(
