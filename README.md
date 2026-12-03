@@ -7,7 +7,7 @@ Reimaging overwrites the appliance disks. Back up Catalyst Center and identify t
 ## Method 1 (recommended) — Name the RAID virtual drives and boot the stock ISO
 
 1. Check the existing RAID layout, virtual-drive health and boot VD in CIMC.
-2. Boot SystemRescue. Use StorCLI to identify the controller and to map the three VDs by size, RAID level and boot role. The lab DN1 used `VD0 → disk-0`, `VD1 → disk-1`, and `VD2 → disk-2`.
+2. Boot a temporary Linux environment. The lab used SystemRescue. Use StorCLI to identify the controller and to map the three VDs by size, RAID level and boot role. The lab DN1 used `VD0 → disk-0`, `VD1 → disk-1`, and `VD2 → disk-2`.
 3. Read back the names, drive identities and boot VD. Boot the unmodified ISO in Standard mode and check the wizard before confirming a reimage.
 
 Follow the [SystemRescue and StorCLI runbook](docs/raid-naming.md) and the [stock ISO PXE instructions](pxe/README.md#boot-stock-catalyst-center-media). The stock 3.3.1 disk-naming service finished successfully. Both stock ISO tests ended at the initial wizard without a reimage. The 2.3.7.9 result verifies that the named VDs can remain in place when booting that installer. A full rollback requires reimaging to the 2.3.7.x version used for the backup and restoring compatible data. [Cisco's fallback procedure](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/articles/catalyst_center_3_2_x_upgrade.html)

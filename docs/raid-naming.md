@@ -26,6 +26,8 @@ All three VDs were `Optimal`. The CIMC 4.1 GUI guide documents naming during VD 
 
 ## 2. Boot SystemRescue
 
+We chose [SystemRescue](https://www.system-rescue.org/) as the temporary Linux environment for the DN1 test. A 64-bit Debian Live image or Ubuntu Desktop's **Try Ubuntu** session can serve the same purpose if Linux detects the MegaRAID controller and you can run a compatible StorCLI binary as root. Keep the internal filesystems unmounted. The DN1 validation used SystemRescue 13.03, and the PXE entry and `nomdlvm` option below are specific to that distribution. [Debian Live images](https://www.debian.org/CD/live/) · [Try Ubuntu Desktop](https://ubuntu.com/desktop/docs/en/latest/tutorial/try-ubuntu-desktop/)
+
 1. Download the x86-64 SystemRescue ISO and verify its published checksum. Prepare a Linux x86-64 StorCLI binary that supports your controller. Verify the download before extracting the binary. [SystemRescue downloads](https://www.system-rescue.org/Download/) · [Broadcom StorCLI setup and controller support](https://docs.broadcom.com/doc/pub-005681#page=182)
 2. Open CIMC vKVM before restarting. At POST, use **F6** to select a one-time boot device. The tested path was [Legacy PXE over Intel i350 LOM2](../pxe/README.md#boot-systemrescue). Its boot menu entry was `IBA GE Slot 0101`.
 3. For a local boot, map the SystemRescue ISO as a virtual DVD in CIMC or write it to a dedicated USB stick using the SystemRescue instructions, then select that device from **F6**. At the SystemRescue boot menu, edit the normal boot entry and append `nomdlvm` to disable automatic activation of md RAID, device mapper and LVM. These local-media paths were outside this DN1 naming test. [SystemRescue USB instructions](https://www.system-rescue.org/Installing-SystemRescue-on-a-USB-memory-stick/) · [SystemRescue boot options](https://www.system-rescue.org/manual/Booting_SystemRescue/)
@@ -33,7 +35,7 @@ All three VDs were `Optimal`. The CIMC 4.1 GUI guide documents naming during VD 
 
 ## 3. Identify the controller and drives in StorCLI
 
-Run the following from the SystemRescue root shell. Replace the source with the path to the extracted, verified StorCLI binary on the diagnostic medium or in RAM. The lab fetched it from its HTTP server into `/run` and verified the transferred binary against its recorded SHA-512 before running it.
+Run the following from a root shell in the live environment. Replace the source with the path to the extracted, verified StorCLI binary on the diagnostic medium or in RAM. The lab fetched it from its HTTP server into `/run` and verified the transferred binary against its recorded SHA-512 before running it.
 
 ```sh
 install -D -m 0700 /path/to/verified/storcli64 /run/dn1-raid/storcli
