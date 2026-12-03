@@ -44,8 +44,9 @@ The follow-up run used the named VDs from the earlier test and the original `Cat
 | 19:39 | SOL showed the installer start deploying `uber-dnac 3.746.75640`. |
 | 20:08 | The web endpoint returned HTTP 200 over HTTPS. |
 | 20:24 | **System → Software Management** displayed **Release 3.3.1-75640** after sign-in. |
+| 22:37 | A follow-up SOL check showed `uber-dnac 3.746.75640` in `DEPLOYED` state. |
 
-This run verifies the Standard reimage from stock media through the authenticated release display. When the GUI first displayed the release, SOL was still waiting for the `uber-dnac` deployment result.
+The authenticated GUI displayed the installed release while deployment was still in progress. The follow-up SOL command `kubectl -n maglev-control-plane get mr uber-dnac` reported display version `3.3.1-75640` and a deployment duration of about 1 hour 47 minutes 32 seconds.
 
 ## WWNs measured on the physical DN1
 
