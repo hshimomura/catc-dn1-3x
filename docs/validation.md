@@ -26,7 +26,7 @@ StorCLI reported success setting `disk-0`, `disk-1`, and `disk-2` on VD0, VD1, a
 | 3.3.1-75640 | Legacy PXE and Casper HTTP ISO download | ISO transfer completed. The systemd disk-naming service finished after the initial Maglev config and OEM device waits timed out. | Standard wizard at the Catalyst Center cluster Start/Join choice |
 | 2.3.7.9 | Legacy PXE with read-only NFS and `toram` | NFS mounted read-only, media was copied to RAM and the serial login prompt appeared. | Standard wizard at the DNA Center cluster Start/Join choice |
 
-Both tests stopped at the initial wizard before any reimage. The 2.3.7.9 test verifies the boot portion of a potential rollback path with the names still set. Reimaging and restoring a compatible backup were outside this test. The firmware HII rename path was also outside this test.
+The available test time covered startup through the initial Standard wizard. Reaching it shows that the stock 3.3.1 installer cleared the observed disk-naming failure and that the named RAID also lets the stock 2.3.7.9 installer start. The earlier patched-image run on this DN1 completed a 3.3.1 reimage. Completing a stock installation and reimaging to 2.3.7.x with a compatible backup restore still require separate verification. The firmware HII rename path was also outside this test.
 
 ## WWNs measured on the physical DN1
 
