@@ -1,6 +1,6 @@
 # Catalyst Center 3.3.1 on a first-generation DN1
 
-A first-generation Cisco DN1 (C220 M4) reached the Standard installer wizard from the stock **3.3.1-75640** and **2.3.7.9** ISOs after its three MegaRAID virtual drives were named. An earlier lab run installed 3.3.1-75640 through to the authenticated GUI using a patched ISO. See the [hardware observations](docs/validation.md).
+A first-generation Cisco DN1 (C220 M4) was reimaged with the stock **3.3.1-75640** ISO after its three MegaRAID virtual drives were named. Standard installation over Legacy PXE booted from internal RAID and the authenticated Software Management page displayed the installed release. See the [hardware observations](docs/validation.md#stock-331-standard-reimage-on-december-3-2026).
 
 Reimaging overwrites the appliance disks. Back up Catalyst Center and identify the boot virtual drive before continuing. Obtain the ISO through Cisco and verify it against the published checksum. Catalyst Center 3.3.1 is outside Cisco's support scope on DN1. Online upgrades and individual packages on DN1 are outside the lab validation.
 
@@ -10,7 +10,7 @@ Reimaging overwrites the appliance disks. Back up Catalyst Center and identify t
 2. Boot a temporary Linux environment. The lab used SystemRescue. Use StorCLI to identify the controller and to map the three VDs by size, RAID level and boot role. The lab DN1 used `VD0 → disk-0`, `VD1 → disk-1`, and `VD2 → disk-2`.
 3. Read back the names, drive identities and boot VD. Boot the unmodified ISO in Standard mode and check the wizard before confirming a reimage.
 
-Follow the [SystemRescue and StorCLI runbook](docs/raid-naming.md) and the [stock ISO PXE instructions](pxe/README.md#boot-stock-catalyst-center-media). The stock 3.3.1 disk-naming service finished successfully. Both stock ISO tests ended at the initial wizard without a reimage. The 2.3.7.9 result verifies that the named VDs can remain in place when booting that installer. A full rollback requires reimaging to the 2.3.7.x version used for the backup and restoring compatible data. [Cisco's fallback procedure](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/articles/catalyst_center_3_2_x_upgrade.html)
+Follow the [SystemRescue and StorCLI runbook](docs/raid-naming.md) and the [stock ISO PXE instructions](pxe/README.md#boot-stock-catalyst-center-media). The stock 3.3.1 disk-naming service finished successfully, and the follow-up Standard reimage reached the authenticated GUI. The stock 2.3.7.9 test reached its initial wizard with the same VD names. A full rollback requires reimaging to the 2.3.7.x version used for the backup and restoring compatible data. [Cisco's fallback procedure](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/articles/catalyst_center_3_2_x_upgrade.html)
 
 Try the stock ISO first on future releases that use the same naming logic. Installer compatibility and release upgrades still need release-specific verification.
 
