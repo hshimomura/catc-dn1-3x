@@ -26,7 +26,26 @@ StorCLI reported success setting `disk-0`, `disk-1`, and `disk-2` on VD0, VD1, a
 | 3.3.1-75640 | Legacy PXE and Casper HTTP ISO download | ISO transfer completed. The systemd disk-naming service finished after the initial Maglev config and OEM device waits timed out. | Standard wizard at the Catalyst Center cluster Start/Join choice |
 | 2.3.7.9 | Legacy PXE with read-only NFS and `toram` | NFS mounted read-only, media was copied to RAM and the serial login prompt appeared. | Standard wizard at the DNA Center cluster Start/Join choice |
 
-The available test time covered startup through the initial Standard wizard. Reaching it shows that the stock 3.3.1 installer cleared the observed disk-naming failure and that the named RAID also lets the stock 2.3.7.9 installer start. The earlier patched-image run on this DN1 completed a 3.3.1 reimage. Completing a stock installation and reimaging to 2.3.7.x with a compatible backup restore still require separate verification. The firmware HII rename path was also outside this test.
+The initial boot tests stopped at the Standard wizard. They established that the named VDs cleared the stock 3.3.1 disk-naming failure and that the stock 2.3.7.9 installer could start with the same names. The 3.3.1 reimage is recorded in the next section. A 2.3.7.x reimage with compatible backup restore and the firmware HII rename path remain unverified.
+
+## Stock 3.3.1 Standard reimage on December 3, 2026
+
+The follow-up run used the named VDs from the earlier test and the original `CatC-SW-3.3.1-75640.iso`. PXELINUX booted the kernel and initramfs extracted from that image over Legacy PXE on Intel i350 LOM2. The staged ISO resolved to the archived input. Its SHA-512 matched the archived source listed under [Initial builder verification](#initial-builder-verification).
+
+| Time (JST) | Observation |
+| --- | --- |
+| 18:25 | Casper began retrieving the stock ISO over HTTP. |
+| 18:30 | SOL recorded that the ISO transfer reached 100%. |
+| 18:32 | SOL recorded disk-naming service completion. vKVM showed the Standard Maglev Configuration Wizard. |
+| 18:57 | vKVM showed the installer copying system files during reimage. |
+| 19:02 | SOL recorded the installer restarting the appliance. |
+| 19:04 | SOL showed the installed kernel loading from internal RAID after the one-time PXE boot. |
+| 19:07 | SOL and vKVM showed `Starting Post-Install operations`. |
+| 19:39 | SOL showed the installer start deploying `uber-dnac 3.746.75640`. |
+| 20:08 | The web endpoint returned HTTP 200 over HTTPS. |
+| 20:24 | **System → Software Management** displayed **Release 3.3.1-75640** after sign-in. |
+
+This run verifies the Standard reimage from stock media through the authenticated release display. When the GUI first displayed the release, SOL was still waiting for the `uber-dnac` deployment result.
 
 ## WWNs measured on the physical DN1
 

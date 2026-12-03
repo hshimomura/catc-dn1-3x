@@ -77,7 +77,7 @@ LABEL standard
     SYSAPPEND 2
 ```
 
-Check SOL for the ISO transfer and the successful completion of the disk-naming service. Check vKVM for the initial Maglev Configuration Wizard with the Catalyst Center cluster Start/Join choices.
+Check SOL for the ISO transfer and the successful completion of the disk-naming service. Check vKVM for the initial Maglev Configuration Wizard with the Catalyst Center cluster Start/Join choices. To complete a reimage, configure the node in Standard, let the installer reboot to internal RAID, and check the installed release in **System → Software Management** after signing in. [Hardware observations](../docs/validation.md#stock-331-standard-reimage-on-december-3-2026)
 
 ### 2.3.7.9 over read-only NFS
 

@@ -70,7 +70,7 @@ CIMC also showed all three names after subsequent reboots. The observed boot dri
 
 ## 5. Verify the stock installer
 
-Follow the [stock ISO PXE instructions](../pxe/README.md#boot-stock-catalyst-center-media). Boot Standard and use vKVM to verify the initial Maglev Configuration Wizard. Stop at the Start/Join choice for a non-destructive smoke test. In the lab, SOL recorded the 3.3.1 disk-naming service completing. The stock 2.3.7.9 installer also reached its initial wizard on the same named RAID, via read-only NFS and `toram`. Neither stock installer test performed a reimage. [Hardware results](validation.md#stock-iso-boots-after-naming-the-virtual-drives)
+Follow the [stock ISO PXE instructions](../pxe/README.md#boot-stock-catalyst-center-media). Boot Standard and use vKVM to verify the initial Maglev Configuration Wizard. Stop at the Start/Join choice for a non-destructive smoke test. In the follow-up lab run, the stock 3.3.1 Standard installer reimaged the DN1, rebooted into internal RAID, and reached the authenticated Software Management page. The stock 2.3.7.9 installer reached its initial wizard on the same named RAID via read-only NFS and `toram`. [Hardware results](validation.md#stock-331-standard-reimage-on-december-3-2026)
 
 ## Unverified firmware alternative
 
