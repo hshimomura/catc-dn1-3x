@@ -15,9 +15,22 @@ On the lab DN1, `storcli` listed three healthy virtual drives but returned an em
 
 With the observed DN2 names, the same name-to-path logic yields `/dev/system`, `/dev/fusion` and `/dev/ndp`. The DN2 CIMC Redfish view supplied UUID-form durable identifiers. Those identifiers are from a different observation surface than the DN1 Linux `/dev/disk/by-id/wwn-<WWN>` values. The latter were measured on the physical DN1 and are specific to its virtual drives. This comparison covers two lab appliances.
 
+## Stock ISO boots after naming the virtual drives
+
+On December 3, 2026, the same physical DN1 booted SystemRescue 13.03 over Legacy PXE on Intel i350 LOM2. SystemRescue verified the live filesystem checksum. With `nomdlvm` set, the internal VDs and their partitions had no mount points. StorCLI showed three optimal VDs with empty names, and `/c0 show bootdrive` reported `VD:0`.
+
+StorCLI reported success setting `disk-0`, `disk-1`, and `disk-2` on VD0, VD1, and VD2 respectively. StorCLI read back the names and the boot role. `lsblk` recorded the same capacities and WWNs before and after. After both stock ISO tests, CIMC read back the names, original RAID levels, optimal status and VD0 as the boot drive. See the [reproduction steps](raid-naming.md).
+
+| Stock ISO | Network media | SOL | vKVM |
+| --- | --- | --- | --- |
+| 3.3.1-75640 | Legacy PXE and Casper HTTP ISO download | ISO transfer completed. The systemd disk-naming service finished after the initial Maglev config and OEM device waits timed out. | Standard wizard at the Catalyst Center cluster Start/Join choice |
+| 2.3.7.9 | Legacy PXE with read-only NFS and `toram` | NFS mounted read-only, media was copied to RAM and the serial login prompt appeared. | Standard wizard at the DNA Center cluster Start/Join choice |
+
+Both tests stopped at the initial wizard before any reimage. The 2.3.7.9 test verifies the boot portion of a potential rollback path with the names still set. Reimaging and restoring a compatible backup were outside this test. The firmware HII rename path was also outside this test.
+
 ## WWNs measured on the physical DN1
 
-These example WWNs were measured on the three RAID virtual drives of the physical DN1 used for this test. The current resolver obtains each drive's identity and the configured boot VD from StorCLI at boot.
+These example WWNs were measured on the three RAID virtual drives of the physical DN1 used for this test. Method 1 compares drive identities before and after setting controller-side names. The Method 2 resolver obtains each drive's identity and the configured boot VD from StorCLI at boot.
 
 | Linux path | Observation |
 | --- | --- |
@@ -31,7 +44,7 @@ A separate test on DN1 found the 3.x in-place upgrade workflow stopped at the En
 
 ## Standard installation on the physical DN1 on December 2, 2026
 
-CIMC-mapped and vKVM-mapped virtual DVD attempts timed out. The working path used the DN1 Intel i350 LOM2 in Legacy PXE mode, an existing Kea server for addressing, dnsmasq ProxyDHCP and TFTP for the PXE loader, and Python HTTP for the kernel, initramfs and ISO.
+This run used the earlier WWN-based patched ISO (Method 2). CIMC-mapped and vKVM-mapped virtual DVD attempts timed out. The working path used the DN1 Intel i350 LOM2 in Legacy PXE mode, an existing Kea server for addressing, dnsmasq ProxyDHCP and TFTP for the PXE loader, and Python HTTP for the kernel, initramfs and ISO.
 
 | Time (JST) | Observation |
 | --- | --- |

@@ -1,26 +1,24 @@
 # Catalyst Center 3.3.1 on a first-generation DN1
 
-A first-generation Cisco DN1 (C220 M4) completed a lab reimage to Catalyst Center **3.3.1-75640** using its existing RAID and Legacy PXE. The installer fix assigns names to three healthy MegaRAID virtual drives whose controller-side names were empty. See [hardware observations and results](docs/validation.md).
+A first-generation Cisco DN1 (C220 M4) reached the Standard installer wizard from the stock **3.3.1-75640** and **2.3.7.9** ISOs after its three MegaRAID virtual drives were named. An earlier lab run installed 3.3.1-75640 through to the authenticated GUI using a patched ISO. See the [hardware observations](docs/validation.md).
 
-Reimaging overwrites the appliance disks. Back up Catalyst Center and identify the boot virtual drive before continuing. The vendor does not support this release on DN1. Online upgrades and package behavior on DN1 remain unverified. Obtain the unmodified `CatC-SW-3.3.1-75640.iso` through Cisco and verify it against the download checksum. All builds take place locally.
+Reimaging overwrites the appliance disks. Back up Catalyst Center and identify the boot virtual drive before continuing. Obtain the ISO through Cisco and verify it against the published checksum. Catalyst Center 3.3.1 is outside Cisco's support scope on DN1. Online upgrades and individual packages on DN1 are outside the lab validation.
 
-## 1. Confirm the RAID layout and boot virtual drive
+## Method 1 (recommended) — Name the RAID virtual drives and boot the stock ISO
 
-### Check the RAID and boot virtual drive in CIMC
+1. Check the existing RAID layout, virtual-drive health and boot VD in CIMC.
+2. Boot SystemRescue. Use StorCLI to identify the controller and to map the three VDs by size, RAID level and boot role. The lab DN1 used `VD0 → disk-0`, `VD1 → disk-1`, and `VD2 → disk-2`.
+3. Read back the names, drive identities and boot VD. Boot the unmodified ISO in Standard mode and check the wizard before confirming a reimage.
 
-Connect to the Cisco IMC SSH CLI and inspect the storage adapter before booting a diagnostic environment. The lab DN1 (C220 M4) used `SLOT-HBA` with the following read-only commands. The lab DN2 used `MRAID`. Use the slot shown by `show storageadapter`.
+Follow the [SystemRescue and StorCLI runbook](docs/raid-naming.md) and the [stock ISO PXE instructions](pxe/README.md#boot-stock-catalyst-center-media). The stock 3.3.1 disk-naming service finished successfully. Both stock ISO tests ended at the initial wizard without a reimage. The 2.3.7.9 result verifies that the named VDs can remain in place when booting that installer. A full rollback requires reimaging to the 2.3.7.x version used for the backup and restoring compatible data. [Cisco's fallback procedure](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/articles/catalyst_center_3_2_x_upgrade.html)
 
-```text
-scope chassis
-show storageadapter
-scope storageadapter SLOT-HBA
-show virtual-drive
-show virtual-drive 0 detail
-```
+Try the stock ISO first on future releases that use the same naming logic. Installer compatibility and release upgrades still need release-specific verification.
 
-Record each virtual drive's number, name, health, capacity, RAID level, and `Boot Drive` flag. In the detail command, replace `0` with the drive number you want to inspect. In the lab comparison, the DN1 had three unnamed virtual drives and the DN2 had `SYSTEM`, `FUSION`, and `NDP`. VD0 was the boot drive on both. The equivalent web UI is **Storage → RAID controller → Virtual Drive Info**. [Cisco IMC storage CLI](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c/sw/cli/config/guide/4_3/b_cisco_ucs_c-series_cli_configuration_guide_43/b_Cisco_UCS_C-Series_CLI_Configuration_Guide_41_chapter_01010.html)
+## Method 2 (fallback) — Patch and rebuild the 3.3.1 ISO
 
-During installation, the bundled StorCLI reads the configured boot virtual drive with `/c0 show bootdrive` and obtains the SCSI NAA identifiers of the three unnamed MegaRAID virtual drives. The resolver matches those identifiers to non-removable Linux whole disks, sorts the Linux device names lexically, and uses the table below to check all three sizes. The first device must be the controller's configured boot VD. If the boot VD is missing, ambiguous, or inconsistent with the Linux order, disk naming stops before creating aliases. After verification, the resolver writes and reads back all three aliases. [Broadcom MegaRAID StorCLI guide](https://www.cisco.com/c/dam/en/us/td/docs/unified_computing/ucs/3rd-party/lsi/mrsas/userguide_june_2017/pub-005110_DB15-001199-08_2017-06-09_MR-614-SW-UG.pdf#page=232)
+Use this path when the controller-side names cannot be set. Confirm the existing RAID layout and boot VD with the [CIMC checks](docs/raid-naming.md#1-check-the-existing-raid-in-cimc).
+
+During installation, the patched resolver reads the boot VD and the SCSI NAA identifiers of the three unnamed RAID VDs with the bundled StorCLI. It matches the identifiers to non-removable Linux whole disks, sorts their device names lexically, checks the three capacities and requires the first disk to be the boot VD. It then creates and reads back the aliases. [Lab WWN examples](docs/validation.md#wwns-measured-on-the-physical-dn1)
 
 | Role | Size in 512-byte sectors |
 | --- | ---: |
@@ -28,7 +26,7 @@ During installation, the bundled StorCLI reads the configured boot virtual drive
 | `disk-1` | 3748046848 |
 | `disk-2` | 7496093696 |
 
-## 2. Rebuild the hybrid ISO
+### Rebuild the hybrid ISO
 
 On Linux, install Bash, Python 3.10+, GNU coreutils, xorriso and squashfs-tools. Allow at least 55 GiB free alongside the output and run as root to preserve the SquashFS ownership and device nodes.
 
@@ -38,15 +36,13 @@ sudo bash rebuild-iso.sh \
   /path/to/CatC-SW-3.3.1-75640-dn1.iso
 ```
 
-The same image can be used for DN1 appliances with the matching RAID layout. [WWNs measured on the lab DN1](docs/validation.md#wwns-measured-on-the-physical-dn1)
+The builder patches `udev-disk-name`, rebuilds the installer filesystem, updates the ISO manifest, and verifies that the rebuilt image preserves the original hybrid boot layout. [Builder validation](docs/validation.md#hybrid-iso-builder-checks)
 
-The builder patches `udev-disk-name`, rebuilds the installer filesystem, updates the ISO manifest, and verifies that the rebuilt image preserves the original hybrid boot layout.
+Physical USB boot of the Catalyst Center image was unreliable in the lab. The [patched ISO PXE guide](pxe/README.md#boot-the-patched-331-iso-method-2) covers the route that completed installation.
 
-Physical USB boot was unreliable in the lab. The [PXE guide](pxe/README.md) covers the route that completed installation.
+### Boot and verify
 
-## 3. Boot and verify
-
-Follow the [PXE guide](pxe/README.md) to stage the ISO and select the DN1 Legacy PXE NIC for one boot. **Standard installer** is the default choice. After the installer reboots, confirm that the appliance boots from the internal RAID and that the authenticated **Software Management** page reports **3.3.1-75640**.
+**Standard installer** is the default entry in the patched ISO PXE menu. After a confirmed reimage and installer reboot, check that the appliance boots from internal RAID and that the authenticated **Software Management** page reports **3.3.1-75640**.
 
 **Manufacture** is an explicit choice that reimages the RAID virtual drives without a second confirmation. With the current ISO, the lab DN1 finished application deployment and reached the Day 0 configuration wizard after a manual restart from internal RAID. See the [Manufacture hardware result](docs/validation.md#manufacture-on-the-physical-dn1-without-a-per-appliance-profile).
 
