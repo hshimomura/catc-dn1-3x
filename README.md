@@ -16,7 +16,7 @@ Try the stock ISO first on future releases that use the same naming logic. Insta
 
 ## Method 2 (fallback) — Patch and rebuild the 3.3.1 ISO
 
-Use this path when the controller-side names cannot be set. Confirm the existing RAID layout and boot VD with the [CIMC checks](docs/raid-naming.md#1-check-the-existing-raid-in-cimc).
+Use this path to reimage from the patched ISO while leaving the controller-side names blank. Confirm the existing RAID layout and boot VD with the [CIMC checks](docs/raid-naming.md#1-check-the-existing-raid-in-cimc).
 
 During installation, the patched resolver reads the boot VD and the SCSI NAA identifiers of the three unnamed RAID VDs with the bundled StorCLI. It matches the identifiers to non-removable Linux whole disks, sorts their device names lexically, checks the three capacities and requires the first disk to be the boot VD. It then creates and reads back the aliases. [Lab WWN examples](docs/validation.md#wwns-measured-on-the-physical-dn1)
 
